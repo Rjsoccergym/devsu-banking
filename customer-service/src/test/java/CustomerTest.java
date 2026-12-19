@@ -1,4 +1,4 @@
-import domain.model.Customer;
+import com.devsu.customer.domain.model.Customer;
 
 import org.junit.jupiter.api.Test;
 

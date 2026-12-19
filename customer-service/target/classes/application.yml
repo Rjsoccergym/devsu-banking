@@ -1,6 +1,32 @@
+server:
+  port: ${PORT:8081}
+
 spring:
   application:
     name: customer-service
 
-server:
-  port: 8081
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/customer_db}
+    username: ${DB_USER:devsu_user}
+    password: ${DB_PASS:devsu_root}
+    driver-class-name: ${DB_DRIVER:org.postgresql.Driver}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: America/Bogota
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:devsu_user}
+    password: ${RABBITMQ_PASS:devsu_root}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
