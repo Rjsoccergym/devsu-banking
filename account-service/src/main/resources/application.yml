@@ -1,5 +1,5 @@
 server:
-  port: ${DB_URL:8082}
+  port: ${PORT:8082}
 
 spring:
   application:

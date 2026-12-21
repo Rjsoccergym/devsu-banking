@@ -7,6 +7,6 @@ public record AccountStatementItemResponse(
         String numeroCuenta,
         String tipoCuenta,
         BigDecimal saldoActual,
-        List<MovementResponse> movimientos
+        List<TransactionResponse> movimientos
 ) {
 }

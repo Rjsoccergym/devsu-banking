@@ -16,9 +16,11 @@ import com.devsu.customer.application.port.in.DeactivateCustomerUseCase;
 import com.devsu.customer.application.port.out.CustomerRepositoryPort;
 import com.devsu.customer.application.port.out.PasswordHasherPort;
 import com.devsu.customer.application.port.out.CustomerTransactionPort;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Service
 public class CustomerApplicationService implements
         CreateCustomerUseCase,
         GetCustomerUseCase,

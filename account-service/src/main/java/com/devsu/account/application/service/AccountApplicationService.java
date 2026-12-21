@@ -5,12 +5,12 @@ import com.devsu.account.domain.model.Account;
 import com.devsu.account.domain.model.Transaction;
 
 import com.devsu.account.application.dto.request.CreateAccountRequest;
-import com.devsu.account.application.dto.request.RegisterMovementRequest;
+import com.devsu.account.application.dto.request.RegisterTransactionRequest;
 import com.devsu.account.application.dto.request.UpdateAccountRequest;
 import com.devsu.account.application.dto.response.AccountResponse;
 import com.devsu.account.application.dto.response.AccountStatementItemResponse;
 import com.devsu.account.application.dto.response.AccountStatementResponse;
-import com.devsu.account.application.dto.response.MovementResponse;
+import com.devsu.account.application.dto.response.TransactionResponse;
 
 import com.devsu.account.application.exception.AccountNotFoundException;
 import com.devsu.account.application.exception.CustomerInactiveException;
@@ -20,45 +20,47 @@ import com.devsu.account.application.exception.InvalidDateRangeException;
 
 import com.devsu.account.application.port.in.CreateAccountUseCase;
 import com.devsu.account.application.port.in.GenerateAccountStatementUseCase;
-import com.devsu.account.application.port.in.GetAccountMovementsUseCase;
+import com.devsu.account.application.port.in.GetAccountTransactionsUseCase;
 import com.devsu.account.application.port.in.GetAccountUseCase;
 import com.devsu.account.application.port.in.GetAllAccountsUseCase;
-import com.devsu.account.application.port.in.RegisterMovementUseCase;
+import com.devsu.account.application.port.in.RegisterTransactionUseCase;
 import com.devsu.account.application.port.in.UpdateAccountUseCase;
 import com.devsu.account.application.port.out.AccountRepositoryPort;
 import com.devsu.account.application.port.out.CustomerQueryPort;
 import com.devsu.account.application.port.out.TransactionRepositoryPort;
+import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Service
 public class AccountApplicationService implements
         CreateAccountUseCase,
         GetAccountUseCase,
         GetAllAccountsUseCase,
         UpdateAccountUseCase,
-        RegisterMovementUseCase,
-        GetAccountMovementsUseCase,
+        RegisterTransactionUseCase,
+        GetAccountTransactionsUseCase,
         GenerateAccountStatementUseCase {
 
     private final AccountRepositoryPort accountRepository;
-    private final TransactionRepositoryPort movementRepository;
+    private final TransactionRepositoryPort transactionRepository;
     private final CustomerQueryPort customerQuery;
-    private final AccountTransactionPort movementTransaction;
+    private final AccountTransactionPort accountTransaction;
     private final Clock clock;
 
     public AccountApplicationService(
             AccountRepositoryPort accountRepository,
-            TransactionRepositoryPort movementRepository,
-            AccountTransactionPort movementTransaction,
+            TransactionRepositoryPort transactionRepository,
+            AccountTransactionPort accountTransaction,
             CustomerQueryPort customerQuery,
             Clock clock
     ) {
         this.accountRepository = accountRepository;
-        this.movementRepository = movementRepository;
-        this.movementTransaction = movementTransaction;
+        this.transactionRepository = transactionRepository;
+        this.accountTransaction = accountTransaction;
         this.customerQuery = customerQuery;
         this.clock = clock;
     }
@@ -122,9 +124,9 @@ public class AccountApplicationService implements
     }
 
     @Override
-    public MovementResponse register(
+    public TransactionResponse register(
             String numeroCuenta,
-            RegisterMovementRequest request
+            RegisterTransactionRequest request
     ) {
         if (request.tipo() == null) {
             throw new IllegalArgumentException(
@@ -134,7 +136,7 @@ public class AccountApplicationService implements
 
         LocalDateTime fecha = LocalDateTime.now(clock);
 
-        Transaction savedMovement = movementTransaction.execute(
+        Transaction savedTransaction = accountTransaction.execute(
                 numeroCuenta,
                 account -> switch (request.tipo()) {
                     case DEPOSITO -> account.registrarDeposito(
@@ -148,18 +150,18 @@ public class AccountApplicationService implements
                 }
         );
 
-        return toMovementResponse(numeroCuenta, savedMovement);
+        return toTransactionResponse(numeroCuenta, savedTransaction);
     }
 
     @Override
-    public List<MovementResponse> getByAccount(String numeroCuenta) {
+    public List<TransactionResponse> getByAccount(String numeroCuenta) {
 
         findAccount(numeroCuenta);
 
-        return movementRepository.findByAccount(numeroCuenta)
+        return transactionRepository.findByAccount(numeroCuenta)
                 .stream()
                 .map(movimiento ->
-                        toMovementResponse(numeroCuenta, movimiento)
+                        toTransactionResponse(numeroCuenta, movimiento)
                 )
                 .toList();
     }
@@ -191,8 +193,8 @@ public class AccountApplicationService implements
                 accountRepository.findByClienteId(clienteId)
                         .stream()
                         .map(cuenta -> {
-                            List<MovementResponse> movements =
-                                    movementRepository
+                            List<TransactionResponse> transactions =
+                                    transactionRepository
                                             .findByAccountAndDateRange(
                                                     cuenta.getNumeroCuenta(),
                                                     inicio,
@@ -200,7 +202,7 @@ public class AccountApplicationService implements
                                             )
                                             .stream()
                                             .map(movimiento ->
-                                                    toMovementResponse(
+                                                    toTransactionResponse(
                                                             cuenta.getNumeroCuenta(),
                                                             movimiento
                                                     )
@@ -211,7 +213,7 @@ public class AccountApplicationService implements
                                     cuenta.getNumeroCuenta(),
                                     cuenta.getTipoCuenta().name(),
                                     cuenta.getSaldoActual(),
-                                    movements
+                                    transactions
                             );
                         })
                         .toList();
@@ -244,11 +246,11 @@ public class AccountApplicationService implements
         );
     }
 
-    private MovementResponse toMovementResponse(
+    private TransactionResponse toTransactionResponse(
             String numeroCuenta,
             Transaction transaction
     ) {
-        return new MovementResponse(
+        return new TransactionResponse(
                 transaction.getId(),
                 numeroCuenta,
                 transaction.getFecha(),

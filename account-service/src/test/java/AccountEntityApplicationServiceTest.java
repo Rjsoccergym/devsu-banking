@@ -5,7 +5,7 @@ import com.devsu.account.domain.model.TransactionType;
 import com.devsu.account.domain.exception.InsufficientFundsException;
 
 import com.devsu.account.application.dto.request.CreateAccountRequest;
-import com.devsu.account.application.dto.request.RegisterMovementRequest;
+import com.devsu.account.application.dto.request.RegisterTransactionRequest;
 import com.devsu.account.application.exception.AccountNotFoundException;
 import com.devsu.account.application.exception.CustomerInactiveException;
 import com.devsu.account.application.exception.CustomerNotFoundException;
@@ -32,15 +32,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.eq;
 
 class AccountEntityApplicationServiceTest {
 
     private AccountRepositoryPort accountRepository;
-    private TransactionRepositoryPort movementRepository;
-    private AccountTransactionPort movementTransaction;
+    private TransactionRepositoryPort transactionRepository;
+    private AccountTransactionPort accountTransaction;
     private CustomerQueryPort customerQuery;
 
     private AccountApplicationService service;
@@ -48,8 +47,8 @@ class AccountEntityApplicationServiceTest {
     @BeforeEach
     void setUp() {
         accountRepository = mock(AccountRepositoryPort.class);
-        movementRepository = mock(TransactionRepositoryPort.class);
-        movementTransaction = mock(AccountTransactionPort.class);
+        transactionRepository = mock(TransactionRepositoryPort.class);
+        accountTransaction = mock(AccountTransactionPort.class);
         customerQuery = mock(CustomerQueryPort.class);
 
         Clock clock = Clock.fixed(
@@ -59,8 +58,8 @@ class AccountEntityApplicationServiceTest {
 
         service = new AccountApplicationService(
                 accountRepository,
-                movementRepository,
-                movementTransaction,
+                transactionRepository,
+                accountTransaction,
                 customerQuery,
                 clock
         );
@@ -70,7 +69,7 @@ class AccountEntityApplicationServiceTest {
     void shouldRegisterDepositSuccessfully() {
         Account account = createAccount();
 
-        when(movementTransaction.execute(
+        when(accountTransaction.execute(
                 eq("478758"),
                 any()
         )).thenAnswer(invocation -> {
@@ -82,7 +81,7 @@ class AccountEntityApplicationServiceTest {
 
         var response = service.register(
                 "478758",
-                new RegisterMovementRequest(
+                new RegisterTransactionRequest(
                         TransactionType.DEPOSITO,
                         new BigDecimal("300.00")
                 )
@@ -93,14 +92,14 @@ class AccountEntityApplicationServiceTest {
         assertEquals(new BigDecimal("2300.00"), response.saldo());
         assertEquals(new BigDecimal("2300.00"), account.getSaldoActual());
 
-        verify(movementTransaction).execute(eq("478758"), any());
+        verify(accountTransaction).execute(eq("478758"), any());
     }
 
     @Test
     void shouldRegisterWithdrawalSuccessfully() {
         Account account = createAccount();
 
-        when(movementTransaction.execute(
+        when(accountTransaction.execute(
                 eq("478758"),
                 any()
         )).thenAnswer(invocation -> {
@@ -112,7 +111,7 @@ class AccountEntityApplicationServiceTest {
 
         var response = service.register(
                 "478758",
-                new RegisterMovementRequest(
+                new RegisterTransactionRequest(
                         TransactionType.RETIRO,
                         new BigDecimal("575.00")
                 )
@@ -128,7 +127,7 @@ class AccountEntityApplicationServiceTest {
     void shouldRejectWithdrawalWithoutBalance() {
         Account account = createAccount();
 
-        when(movementTransaction.execute(
+        when(accountTransaction.execute(
                 eq("478758"),
                 any()
         )).thenAnswer(invocation -> {
@@ -142,7 +141,7 @@ class AccountEntityApplicationServiceTest {
                 InsufficientFundsException.class,
                 () -> service.register(
                         "478758",
-                        new RegisterMovementRequest(
+                        new RegisterTransactionRequest(
                                 TransactionType.RETIRO,
                                 new BigDecimal("2500.00")
                         )
@@ -158,7 +157,7 @@ class AccountEntityApplicationServiceTest {
     @Test
     void shouldThrowWhenAccountDoesNotExist() {
 
-        when(movementTransaction.execute(
+        when(accountTransaction.execute(
                 eq("999999"),
                 any()
         )).thenThrow(new AccountNotFoundException("999999"));
@@ -167,14 +166,14 @@ class AccountEntityApplicationServiceTest {
                 AccountNotFoundException.class,
                 () -> service.register(
                         "999999",
-                        new RegisterMovementRequest(
+                        new RegisterTransactionRequest(
                                 TransactionType.DEPOSITO,
                                 new BigDecimal("100.00")
                         )
                 )
         );
 
-        verify(movementTransaction).execute(eq("999999"), any());
+        verify(accountTransaction).execute(eq("999999"), any());
     }
 
     @Test

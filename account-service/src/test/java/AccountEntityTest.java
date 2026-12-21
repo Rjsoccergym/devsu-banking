@@ -18,7 +18,7 @@ class AccountEntityTest {
 
     @Test
     void shouldCreateAccountSuccessfully() {
-        Account account = createCuenta();
+        Account account = createAccount();
 
         assertEquals("478758", account.getNumeroCuenta());
         assertEquals(1L, account.getClienteId());
@@ -30,7 +30,7 @@ class AccountEntityTest {
 
     @Test
     void shouldRegisterDepositSuccessfully() {
-        Account account = createCuenta();
+        Account account = createAccount();
 
         Transaction transaction = account.registrarDeposito(
                 new BigDecimal("300.00"),
@@ -48,7 +48,7 @@ class AccountEntityTest {
 
     @Test
     void shouldRegisterWithdrawalSuccessfully() {
-        Account account = createCuenta();
+        Account account = createAccount();
 
         Transaction transaction = account.registrarRetiro(
                 new BigDecimal("575.00"),
@@ -65,7 +65,7 @@ class AccountEntityTest {
 
     @Test
     void shouldRejectWithdrawalWithoutAvailableBalance() {
-        Account account = createCuenta();
+        Account account = createAccount();
 
         InsufficientFundsException exception = assertThrows(
                 InsufficientFundsException.class,
@@ -84,8 +84,8 @@ class AccountEntityTest {
     }
 
     @Test
-    void shouldRejectZeroOrNegativeMovement() {
-        Account account = createCuenta();
+    void shouldRejectZeroOrNegativeTransaction() {
+        Account account = createAccount();
 
         assertThrows(
                 RuntimeException.class,
@@ -110,8 +110,8 @@ class AccountEntityTest {
     }
 
     @Test
-    void shouldRejectMovementsOnInactiveAccount() {
-        Account account = createCuenta();
+    void shouldRejectTransactionsOnInactiveAccount() {
+        Account account = createAccount();
         account.desactivar();
 
         assertThrows(
@@ -128,7 +128,7 @@ class AccountEntityTest {
         );
     }
 
-    private Account createCuenta() {
+    private Account createAccount() {
         return new Account(
                 "478758",
                 1L,

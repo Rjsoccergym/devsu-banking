@@ -55,7 +55,7 @@ public class OutboxPublisher {
                                     .setMessageId(event.getEventId().toString());
 
                             message.getMessageProperties()
-                                    .setContentType("com/devsu/customer/json");
+                                    .setContentType("application/json");
 
                             message.getMessageProperties()
                                     .setDeliveryMode(

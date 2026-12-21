@@ -139,6 +139,17 @@ public class Account {
         return transaction;
     }
 
+    public void restaurarSaldo(BigDecimal saldoActual) {
+        if (saldoActual == null
+                || saldoActual.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException(
+                    "El saldo actual no puede ser negativo"
+            );
+        }
+
+        this.saldoActual = saldoActual;
+    }
+
     public void activar() {
         this.estado = true;
     }

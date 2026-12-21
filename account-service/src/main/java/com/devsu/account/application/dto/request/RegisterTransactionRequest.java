@@ -4,7 +4,7 @@ import com.devsu.account.domain.model.TransactionType;
 
 import java.math.BigDecimal;
 
-public record RegisterMovementRequest(
+public record RegisterTransactionRequest(
         TransactionType tipo,
         BigDecimal valor
 ) {

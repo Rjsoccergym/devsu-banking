@@ -40,7 +40,7 @@ public class TransactionPersistenceAdapter
             LocalDateTime fechaHasta
     ) {
         return transactionJpaRepository
-                .findByNumeroCuentaAndFechaBetweenOrderByFechaAsc(
+                .findByNumeroCuentaAndFechaGreaterThanEqualAndFechaLessThanOrderByFechaAsc(
                         numeroCuenta,
                         fechaDesde,
                         fechaHasta

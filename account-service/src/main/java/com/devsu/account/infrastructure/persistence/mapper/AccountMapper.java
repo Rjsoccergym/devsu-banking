@@ -25,12 +25,16 @@ public class AccountMapper {
 
     public Account toDomain(AccountEntity entity) {
 
-        return new Account(
+        Account account = new Account(
                 entity.getNumeroCuenta(),
                 entity.getClienteId(),
                 AccountType.valueOf(entity.getTipoCuenta().name()),
                 entity.getSaldoInicial(),
                 entity.isEstado()
         );
+
+        account.restaurarSaldo(entity.getSaldoActual());
+
+        return account;
     }
 }

@@ -5,7 +5,7 @@ import com.devsu.account.domain.model.TransactionType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-public record MovementResponse (
+public record TransactionResponse(
         Long movimientoId,
         String numeroCuenta,
         LocalDateTime fecha,

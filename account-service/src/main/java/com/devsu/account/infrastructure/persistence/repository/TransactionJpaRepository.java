@@ -12,10 +12,11 @@ public interface TransactionJpaRepository extends JpaRepository<TransactionEntit
             String numeroCuenta
     );
 
-    List<TransactionEntity> findByNumeroCuentaAndFechaBetweenOrderByFechaAsc(
+    List<TransactionEntity>
+    findByNumeroCuentaAndFechaGreaterThanEqualAndFechaLessThanOrderByFechaAsc(
             String numeroCuenta,
-            LocalDateTime fechaInicio,
-            LocalDateTime fechaFin
+            LocalDateTime fechaDesde,
+            LocalDateTime fechaHasta
     );
 
 }
