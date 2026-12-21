@@ -1,0 +1,27 @@
+# Maven
+**/target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# .env Locals
+**/src/main/resources/.env
+
+# .env Globals
+.env
+.env.*
+**/.env
+!infrastructure/docker/.env
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Others
+/backups

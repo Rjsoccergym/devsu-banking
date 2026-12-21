@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.devsu.customer.infrastructure.configuration.RabbitConfiguration;
 import com.devsu.customer.infrastructure.persistence.entity.OutboxEventEntity;
 import com.devsu.customer.infrastructure.persistence.repository.OutboxJpaRepository;
-
+import org.springframework.amqp.core.ReturnedMessage;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -79,12 +79,36 @@ public class OutboxPublisher {
                     );
                 }
 
+                ReturnedMessage returnedMessage =
+                        correlationData.getReturned();
+
+                if (returnedMessage != null) {
+                    throw new IllegalStateException(
+                            "RabbitMQ no pudo enrutar el evento. "
+                                    + "Código: " + returnedMessage.getReplyCode()
+                                    + ", motivo: " + returnedMessage.getReplyText()
+                                    + ", exchange: " + returnedMessage.getExchange()
+                                    + ", routing key: " + returnedMessage.getRoutingKey()
+                    );
+                }
+
                 event.markAsPublished(LocalDateTime.now());
 
                 log.info(
-                        "Evento publicado correctamente. ID: {}",
+                        "Evento publicado y enrutado correctamente. ID: {}",
                         event.getEventId()
                 );
+
+            } catch (InterruptedException exception) {
+
+                Thread.currentThread().interrupt();
+
+                log.warn(
+                        "Publicación interrumpida. Se conserva el evento pendiente: {}",
+                        event.getEventId()
+                );
+
+                break;
 
             } catch (Exception exception) {
 

@@ -1,0 +1,1079 @@
+{
+  "info": {
+    "_postman_id": "1b27ab68-56a9-4050-b3ce-d3f65838a50d",
+    "name": "DEVSU Banking (Runner)",
+    "description": "Colección automatizada de pruebas de integración para **Customer Service** y **Account Service**, diseñada para ejecutarse mediante **Postman Collection Runner**.\n\nEjecutar la colección completa en orden secuencial, respetando las dependencias entre solicitudes. La colección valida automáticamente los endpoints REST, operaciones CRUD, comunicación asíncrona entre microservicios mediante RabbitMQ, persistencia de datos, reglas de negocio, actualización de saldos, movimientos y generación de reportes.\n\nIncluye validaciones de respuestas HTTP, escenarios exitosos y pruebas negativas para comprobar el manejo de errores y excepciones esperadas (400, 404 y 409).\n\n**Requisitos previos:** PostgreSQL, RabbitMQ y ambos microservicios deben estar iniciados y disponibles. La colección utiliza scripts de Postman para ejecutar aserciones y gestionar variables de prueba durante el recorrido.\n\n**Ejecución:** utilizar Collection Runner y mantener el orden secuencial. Para repetir la ejecución desde un estado inicial, restablecer los datos de prueba en las bases de datos, conservando la estructura del esquema.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "15991872"
+  },
+  "item": [
+    {
+      "name": "01. Crear Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Cliente creado\", function () { pm.response.to.have.status(201); });",
+              "const data = pm.response.json();",
+              "pm.test(\"La respuesta contiene clienteId\", function () { pm.expect(data.clienteId).to.exist; });",
+              "pm.test(\"No expone la contraseña\", function () { pm.expect(data.password).to.be.undefined; pm.expect(data.passwordHash).to.be.undefined; });",
+              "pm.collectionVariables.set(\"clienteId\", data.clienteId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Jose Lema\",\n  \"genero\": \"Masculino\",\n  \"edad\": 30,\n  \"identificacion\": \"1234567890\",\n  \"direccion\": \"Otavalo\",\n  \"telefono\": \"0987654321\",\n  \"password\": \"1234\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes"
+          ]
+        },
+        "description": "Crear al cliente de ejemplo. Guarda clienteId automáticamente para las solicitudes posteriores."
+      },
+      "response": []
+    },
+    {
+      "name": "02. Consultar Cliente por ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente consultado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Identificación correcta\", function () { pm.expect(pm.response.json().identificacion).to.eql(\"1234567890\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteId}}",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03. Listar Todos los Clientes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Listado de clientes\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"La respuesta es un arreglo\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04. Actualizar Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente actualizado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Dirección actualizada\", function () { pm.expect(pm.response.json().direccion).to.eql(\"Dosquebradas, Risaralda\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Jose Lema\",\n  \"genero\": \"Masculino\",\n  \"edad\": 31,\n  \"identificacion\": \"1234567890\",\n  \"direccion\": \"Dosquebradas, Risaralda\",\n  \"telefono\": \"3001234567\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteId}}",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05. Desactivar Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente desactivado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Estado false\", function () { pm.expect(pm.response.json().estado).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteId}}/estado",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteId}}",
+            "estado"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06. Reactivar Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente reactivado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Estado true\", function () { pm.expect(pm.response.json().estado).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteId}}/estado",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteId}}",
+            "estado"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07. Validar Identificación Duplicada",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Identificación duplicada\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Respuesta estandarizada de error\", function () { const d=pm.response.json(); pm.expect(d.status).to.eql(409); pm.expect(d.message).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"nombre\": \"Martin Gallardo\",\n    \"genero\": \"Masculino\",\n    \"edad\": 26,\n    \"identificacion\": \"1234567890\",\n    \"direccion\": \"Dosquebradas, Risaralda\",\n    \"telefono\": \"3001234567\",\n    \"password\": \"12345678\",\n    \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08. Crear Cuenta de Ahorros",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Cuenta de ahorros creada\", function () { pm.response.to.have.status(201); });",
+              "const d=pm.response.json();",
+              "pm.test(\"Saldo inicial y actual\", function () { pm.expect(Number(d.saldoInicial)).to.eql(2000); pm.expect(Number(d.saldoActual)).to.eql(2000); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"{{numeroCuentaAhorros}}\",\n  \"clienteId\": \"{{clienteId}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas"
+          ]
+        },
+        "description": "Requiere que el evento del cliente ya haya sido consumido por Account Service y exista en clientes_locales. Espera unos segundos después de crear el cliente."
+      },
+      "response": []
+    },
+    {
+      "name": "09. Crear Cuenta Corriente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Cuenta corriente creada\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Tipo de cuenta correcto\", function () { pm.expect(pm.response.json().tipo).to.eql(\"CORRIENTE\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"{{numeroCuentaCorriente}}\",\n  \"clienteId\": \"{{clienteId}}\",\n  \"tipo\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10. Listar Todas las Cuentas",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Listado de cuentas\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"La respuesta es un arreglo\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11. Consultar Cuenta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cuenta consultada\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Número de cuenta correcto\", function () { pm.expect(pm.response.json().numeroCuenta).to.eql(\"478758\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas/{{numeroCuentaAhorros}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas",
+            "{{numeroCuentaAhorros}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12. Actualizar Tipo de Cuenta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cuenta actualizada\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Cuenta activa\", function () { pm.expect(pm.response.json().estado).to.eql(true); pm.expect(pm.response.json().tipo).to.eql(\"CORRIENTE\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"CORRIENTE\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas/{{numeroCuentaAhorros}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas",
+            "{{numeroCuentaAhorros}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13. Registrar Depósito en Cuenta Corriente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Depósito registrado\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Tipo depósito y saldo 1300\", function () { const d=pm.response.json(); pm.expect(d.tipo).to.eql(\"DEPOSITO\"); pm.expect(Number(d.saldo)).to.eql(1300); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 300\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/movimientos?numeroCuenta={{numeroCuentaCorriente}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "{{numeroCuentaCorriente}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "14. Registrar Retiro en Cuenta de Ahorros",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Retiro registrado\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Saldo resultante 1425\", function () { const d=pm.response.json(); pm.expect(d.tipo).to.eql(\"RETIRO\"); pm.expect(Number(d.saldo)).to.eql(1425); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"RETIRO\",\n  \"valor\": 575.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/movimientos?numeroCuenta={{numeroCuentaAhorros}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "{{numeroCuentaAhorros}}"
+            }
+          ]
+        },
+        "description": "Caso de uso de la prueba: retirar 575 de la cuenta 478758, cuyo saldo inicial es 2000."
+      },
+      "response": []
+    },
+    {
+      "name": "15. Consultar Movimientos de Cuenta de Ahorros",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Movimientos consultados\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Existe el retiro de 575\", function () { const a=pm.response.json(); pm.expect(a).to.be.an(\"array\"); pm.expect(a.some(x => x.tipo === \"RETIRO\" && Number(x.valor) === 575)).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/movimientos/{{numeroCuentaAhorros}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "movimientos",
+            "{{numeroCuentaAhorros}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "16. Consultar Movimientos de Cuenta Corriente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Movimientos consultados\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Existe el depósito de 300\", function () { const a=pm.response.json(); pm.expect(a.some(x => x.tipo === \"DEPOSITO\" && Number(x.valor) === 300)).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/movimientos/{{numeroCuentaCorriente}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "movimientos",
+            "{{numeroCuentaCorriente}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "17. Validar Saldo Insuficiente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Saldo insuficiente\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Mensaje exacto requerido\", function () { pm.expect(pm.response.json().message).to.eql(\"Saldo no disponible\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"RETIRO\",\n  \"valor\": 2000.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/movimientos?numeroCuenta={{numeroCuentaAhorros}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "{{numeroCuentaAhorros}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "18. Generar Estado de Cuenta por Cliente y Fechas",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now = new Date();",
+              "const end = new Date(now.getTime() - now.getTimezoneOffset() * 60000);",
+              "const start = new Date(end);",
+              "start.setDate(start.getDate() - 30);",
+              "pm.collectionVariables.set(\"fechaHasta\", end.toISOString().slice(0,10));",
+              "pm.collectionVariables.set(\"fechaDesde\", start.toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Estado de cuenta generado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"El reporte corresponde al cliente\", function () { pm.expect(pm.response.json().clienteId).to.eql(Number(pm.collectionVariables.get(\"clienteId\"))); });",
+              "pm.test(\"Incluye cuentas\", function () { pm.expect(pm.response.json().cuentas).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/reportes?clienteId={{clienteId}}&fechaDesde={{fechaDesde}}&fechaHasta={{fechaHasta}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "reportes"
+          ],
+          "query": [
+            {
+              "key": "clienteId",
+              "value": "{{clienteId}}"
+            },
+            {
+              "key": "fechaDesde",
+              "value": "{{fechaDesde}}"
+            },
+            {
+              "key": "fechaHasta",
+              "value": "{{fechaHasta}}"
+            }
+          ]
+        },
+        "description": "Genera el rango dinámicamente: últimos 30 días hasta hoy. Incluye movimientos de las cuentas del cliente."
+      },
+      "response": []
+    },
+    {
+      "name": "19. Validar Cuenta Duplicada",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Cuenta duplicada\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"{{numeroCuentaAhorros}}\",\n  \"clienteId\": \"{{clienteId}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas"
+          ]
+        },
+        "description": "La validación de cuenta duplicada debe ejecutarse antes de validar el cliente. Se usa clienteId 0 intencionalmente para aislar el conflicto por número de cuenta."
+      },
+      "response": []
+    },
+    {
+      "name": "20. Eliminar Lógica del Cliente (Desactivación con Registros en BD)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204 - Cliente desactivado lógicamente\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteId}}",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteId}}"
+          ]
+        },
+        "description": "Se ejecuta al final porque desactiva el cliente. El registro se conserva y el evento actualiza la proyección local de Account Service."
+      },
+      "response": []
+    },
+    {
+      "name": "21. Confirmar Cliente Desactivado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente sigue existiendo\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Estado desactivado\", function () { pm.expect(pm.response.json().estado).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteId}}",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "22. Rechazar Cuenta de Cliente Inactivo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Cliente inactivo\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"999998\",\n  \"clienteId\": \"{{clienteId}}\",\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 100.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas"
+          ]
+        },
+        "description": "Ejecutar después de esperar que Account Service procese el evento de desactivación."
+      },
+      "response": []
+    },
+    {
+      "name": "23. Consultar Cliente Inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 - Cliente no encontrado\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes/{{clienteIdInexistente}}",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes",
+            "{{clienteIdInexistente}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "24. Consultar Cuenta Inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 - Cuenta no encontrada\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/cuentas/{{numeroCuentaInexistente}}",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "cuentas",
+            "{{numeroCuentaInexistente}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "25. Validar Rango de Fechas Inválido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Rango de fechas inválido\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{accountBaseUrl}}/reportes?clienteId={{clienteId}}&fechaDesde=2026-12-20&fechaHasta=2026-01-01",
+          "host": [
+            "{{accountBaseUrl}}"
+          ],
+          "path": [
+            "reportes"
+          ],
+          "query": [
+            {
+              "key": "clienteId",
+              "value": "{{clienteId}}"
+            },
+            {
+              "key": "fechaDesde",
+              "value": "2026-12-20"
+            },
+            {
+              "key": "fechaHasta",
+              "value": "2026-01-01"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "26. Validar Cuerpo de Cliente Inválido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Validación de entrada\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Incluye detalles de validación\", function () { pm.expect(pm.response.json().details).to.be.an(\"object\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"\",\n  \"genero\": \"Masculino\",\n  \"edad\": -1,\n  \"identificacion\": \"\",\n  \"direccion\": \"Otavalo\",\n  \"telefono\": \"0987654321\",\n  \"password\": \"1234\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{customerBaseUrl}}/clientes",
+          "host": [
+            "{{customerBaseUrl}}"
+          ],
+          "path": [
+            "clientes"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "customerBaseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "accountBaseUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "fechaDesde",
+      "value": ""
+    },
+    {
+      "key": "fechaHasta",
+      "value": ""
+    },
+    {
+      "key": "numeroCuentaAhorros",
+      "value": "478758"
+    },
+    {
+      "key": "numeroCuentaCorriente",
+      "value": "585545"
+    },
+    {
+      "key": "clienteIdInexistente",
+      "value": "999999999"
+    },
+    {
+      "key": "numeroCuentaInexistente",
+      "value": "999999999"
+    }
+  ]
+}

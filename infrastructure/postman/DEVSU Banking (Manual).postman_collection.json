@@ -1,0 +1,1093 @@
+{
+  "info": {
+    "_postman_id": "00578f70-7246-4cf1-92e1-6a7e7ed68062",
+    "name": "DEVSU Banking (Manual)",
+    "description": "Colección manual de solicitudes REST para **Customer Service** y **Account Service**, destinada a la verificación funcional de los microservicios mediante la ejecución individual de cada endpoint desde Postman.\n\nPermite probar operaciones CRUD de clientes y cuentas, depósitos, retiros, consulta de movimientos, generación de extractos y reportes, así como la comunicación asíncrona entre microservicios mediante RabbitMQ.\n\n**Requisitos previos:** iniciar PostgreSQL y RabbitMQ, seguido de ambos microservicios. Ejecutar las solicitudes respetando el orden establecido y las dependencias entre operaciones. Después de crear o modificar el estado de un cliente, esperar la propagación del evento mediante RabbitMQ antes de ejecutar las solicitudes que dependan de dicha información.\n\nIncluye escenarios exitosos y negativos para verificar las reglas de negocio y el manejo de errores esperados (400, 404 y 409).\n\n**Consideraciones:** para repetir las pruebas desde un estado inicial, limpiar los registros de las bases de datos sin eliminar su estructura o utilizar identificadores de prueba diferentes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "15991872"
+  },
+  "item": [
+    {
+      "name": "01. Crear Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Cliente creado\", function () { pm.response.to.have.status(201); });",
+              "const data = pm.response.json();",
+              "pm.test(\"La respuesta contiene clienteId\", function () { pm.expect(data.clienteId).to.exist; });",
+              "pm.test(\"No expone la contraseña\", function () { pm.expect(data.password).to.be.undefined; pm.expect(data.passwordHash).to.be.undefined; });",
+              "pm.collectionVariables.set(\"clienteId\", data.clienteId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Martin Gallardo\",\n  \"genero\": \"Masculino\",\n  \"edad\": 25,\n  \"identificacion\": \"1234567890\",\n  \"direccion\": \"Bogota\",\n  \"telefono\": \"0987654321\",\n  \"password\": \"12345678\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/clientes",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes"
+          ]
+        },
+        "description": "Crear al cliente de ejemplo. Guarda clienteId automáticamente para las solicitudes posteriores."
+      },
+      "response": []
+    },
+    {
+      "name": "02. Consultar Cliente por ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente consultado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Identificación correcta\", function () { pm.expect(pm.response.json().identificacion).to.eql(\"1234567890\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/clientes/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03. Listar Todos los Clientes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Listado de clientes\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"La respuesta es un arreglo\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/clientes",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04. Actualizar Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente actualizado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Dirección actualizada\", function () { pm.expect(pm.response.json().direccion).to.eql(\"Otavalo, Ecuador\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"nombre\": \"Martin Gallardo\",\n    \"genero\": \"Masculino\",\n    \"edad\": 26,\n    \"identificacion\": \"1234567890\",\n    \"direccion\": \"Dosquebradas, Risaralda\",\n    \"telefono\": \"3001234567\",\n    \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/clientes/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05. Desactivar Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente desactivado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Estado false\", function () { pm.expect(pm.response.json().estado).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/clientes/1/estado",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "1",
+            "estado"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06. Reactivar Cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente reactivado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Estado true\", function () { pm.expect(pm.response.json().estado).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/clientes/1/estado",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "1",
+            "estado"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07. Validar Identificación Duplicada",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Identificación duplicada\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Respuesta estandarizada de error\", function () { const d=pm.response.json(); pm.expect(d.status).to.eql(409); pm.expect(d.message).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"nombre\": \"Martin Gallardo\",\n    \"genero\": \"Masculino\",\n    \"edad\": 26,\n    \"identificacion\": \"1234567890\",\n    \"direccion\": \"Dosquebradas, Risaralda\",\n    \"telefono\": \"3001234567\",\n    \"password\": \"12345678\",\n    \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/clientes",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08. Crear Cuenta de Ahorros",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Cuenta de ahorros creada\", function () { pm.response.to.have.status(201); });",
+              "const d=pm.response.json();",
+              "pm.test(\"Saldo inicial y actual\", function () { pm.expect(Number(d.saldoInicial)).to.eql(2000); pm.expect(Number(d.saldoActual)).to.eql(2000); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"478758\",\n  \"clienteId\": 1,\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/cuentas",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas"
+          ]
+        },
+        "description": "Requiere que el evento del cliente ya haya sido consumido por Account Service y exista en clientes_locales. Espera unos segundos después de crear el cliente."
+      },
+      "response": []
+    },
+    {
+      "name": "09. Crear Cuenta Corriente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Cuenta corriente creada\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Tipo de cuenta correcto\", function () { pm.expect(pm.response.json().tipo).to.eql(\"CORRIENTE\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"585545\",\n  \"clienteId\": 1,\n  \"tipo\": \"CORRIENTE\",\n  \"saldoInicial\": 1000.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/cuentas",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10. Listar Todas las Cuentas",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Listado de cuentas\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"La respuesta es un arreglo\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/cuentas",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11. Consultar Cuenta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cuenta consultada\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Número de cuenta correcto\", function () { pm.expect(pm.response.json().numeroCuenta).to.eql(\"478758\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/cuentas/585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas",
+            "585545"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12. Actualizar Tipo de Cuenta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cuenta actualizada\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Cuenta activa\", function () { pm.expect(pm.response.json().estado).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"CORRIENTE\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/cuentas/478758",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas",
+            "478758"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13. Registrar Depósito en Cuenta Corriente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Depósito registrado\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Tipo depósito y saldo 1300\", function () { const d=pm.response.json(); pm.expect(d.tipo).to.eql(\"DEPOSITO\"); pm.expect(Number(d.saldo)).to.eql(1300); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 110\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos?numeroCuenta=585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "585545"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "14. Registrar Retiro en Cuenta de Ahorros",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Retiro registrado\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"Saldo resultante 1425\", function () { const d=pm.response.json(); pm.expect(d.tipo).to.eql(\"RETIRO\"); pm.expect(Number(d.saldo)).to.eql(1425); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"RETIRO\",\n  \"valor\": 575.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos?numeroCuenta=478758",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "478758"
+            }
+          ]
+        },
+        "description": "Caso de uso de la prueba: retirar 575 de la cuenta 478758, cuyo saldo inicial es 2000."
+      },
+      "response": []
+    },
+    {
+      "name": "15. Consultar Movimientos de Cuenta de Ahorros",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Movimientos consultados\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Existe el retiro de 575\", function () { const a=pm.response.json(); pm.expect(a).to.be.an(\"array\"); pm.expect(a.some(x => x.tipo === \"RETIRO\" && Number(x.valor) === 575)).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/movimientos/478758",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "478758"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "16. Consultar Movimientos de Cuenta Corriente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Movimientos consultados\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Existe el depósito de 300\", function () { const a=pm.response.json(); pm.expect(a.some(x => x.tipo === \"DEPOSITO\" && Number(x.valor) === 300)).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/movimientos/585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "585545"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "17. Validar Saldo Insuficiente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Saldo insuficiente\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Mensaje exacto requerido\", function () { pm.expect(pm.response.json().message).to.eql(\"Saldo no disponible\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"RETIRO\",\n  \"valor\": 2000.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos?numeroCuenta=478758",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "478758"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "18. Generar Estado de Cuenta por Cliente y Fechas",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now = new Date();",
+              "const end = new Date(now.getTime() - now.getTimezoneOffset() * 60000);",
+              "const start = new Date(end);",
+              "start.setDate(start.getDate() - 30);",
+              "pm.collectionVariables.set(\"fechaHasta\", end.toISOString().slice(0,10));",
+              "pm.collectionVariables.set(\"fechaDesde\", start.toISOString().slice(0,10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Estado de cuenta generado\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"El reporte corresponde al cliente\", function () { pm.expect(pm.response.json().clienteId).to.eql(Number(pm.collectionVariables.get(\"clienteId\"))); });",
+              "pm.test(\"Incluye cuentas\", function () { pm.expect(pm.response.json().cuentas).to.be.an(\"array\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/reportes?clienteId=1&fechaDesde=2026-12-20&fechaHasta=2026-12-20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "reportes"
+          ],
+          "query": [
+            {
+              "key": "clienteId",
+              "value": "1"
+            },
+            {
+              "key": "fechaDesde",
+              "value": "2026-12-20"
+            },
+            {
+              "key": "fechaHasta",
+              "value": "2026-12-20"
+            }
+          ]
+        },
+        "description": "Genera el rango dinámicamente: últimos 30 días hasta hoy. Incluye movimientos de las cuentas del cliente."
+      },
+      "response": []
+    },
+    {
+      "name": "19. Eliminar Lógica del Cliente (Desactivación con Registros en BD)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204 - Cliente desactivado lógicamente\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/clientes/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "1"
+          ]
+        },
+        "description": "Se ejecuta al final porque desactiva el cliente. El registro se conserva y el evento actualiza la proyección local de Account Service."
+      },
+      "response": []
+    },
+    {
+      "name": "20. Confirmar Cliente Desactivado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Cliente sigue existiendo\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Estado desactivado\", function () { pm.expect(pm.response.json().estado).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/clientes/1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "1"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "21. Rechazar Cuenta de Cliente Inactivo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Cliente inactivo\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"999999\",\n  \"clienteId\": 1,\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 100.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/cuentas",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas"
+          ]
+        },
+        "description": "Ejecutar después de esperar que Account Service procese el evento de desactivación."
+      },
+      "response": []
+    },
+    {
+      "name": "22. Validar Cuenta Duplicada",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Cuenta duplicada\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"numeroCuenta\": \"478758\",\n  \"clienteId\": 1,\n  \"tipo\": \"AHORROS\",\n  \"saldoInicial\": 2000.0,\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/cuentas",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas"
+          ]
+        },
+        "description": "La validación de cuenta duplicada debe ejecutarse antes de validar el cliente. Se usa clienteId 0 intencionalmente para aislar el conflicto por número de cuenta."
+      },
+      "response": []
+    },
+    {
+      "name": "23. Consultar Cliente Inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 - Cliente no encontrado\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8081/clientes/2",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes",
+            "2"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "24. Consultar Cuenta Inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 - Cuenta no encontrada\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/cuentas/58554478",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "cuentas",
+            "58554478"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "25. Validar Rango de Fechas Inválido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Rango de fechas inválido\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/reportes?clienteId=1&fechaDesde=2026-12-25&fechaHasta=2026-12-20",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "reportes"
+          ],
+          "query": [
+            {
+              "key": "clienteId",
+              "value": "1"
+            },
+            {
+              "key": "fechaDesde",
+              "value": "2026-12-25"
+            },
+            {
+              "key": "fechaHasta",
+              "value": "2026-12-20"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "26. Validar Cuerpo de Cliente Inválido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Validación de entrada\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Incluye detalles de validación\", function () { pm.expect(pm.response.json().details).to.be.an(\"object\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"\",\n  \"genero\": \"Masculino\",\n  \"edad\": -1,\n  \"identificacion\": \"\",\n  \"direccion\": \"Otavalo\",\n  \"telefono\": \"0987654321\",\n  \"password\": \"1234\",\n  \"estado\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/clientes",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "clientes"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

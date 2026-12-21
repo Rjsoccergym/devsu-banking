@@ -12,6 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init:/docker-entrypoint-initdb.d:ro
+      - ../database:/schemas:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d postgres"]
       interval: 10s
@@ -35,6 +36,54 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  customer-service:
+    build:
+      context: ../..
+      dockerfile: customer-service/Dockerfile
+    container_name: devsu-customer-service
+    restart: unless-stopped
+    environment:
+      PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/customer_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      DB_DRIVER: org.postgresql.Driver
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  account-service:
+    build:
+      context: ../..
+      dockerfile: account-service/Dockerfile
+    container_name: devsu-account-service
+    restart: unless-stopped
+    environment:
+      PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/account_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      DB_DRIVER: org.postgresql.Driver
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   postgres_data:
