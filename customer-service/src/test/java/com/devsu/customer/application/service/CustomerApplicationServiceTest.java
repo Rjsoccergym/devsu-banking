@@ -1,3 +1,5 @@
+package com.devsu.customer.application.service;
+
 import com.devsu.customer.domain.model.Customer;
 
 import com.devsu.customer.application.port.out.CustomerTransactionPort;
@@ -7,8 +9,6 @@ import com.devsu.customer.application.port.out.PasswordHasherPort;
 import com.devsu.customer.application.dto.response.CustomerResponse;
 import com.devsu.customer.application.dto.request.CreateCustomerRequest;
 import com.devsu.customer.application.dto.request.UpdateCustomerRequest;
-
-import com.devsu.customer.application.service.CustomerApplicationService;
 import com.devsu.customer.application.exception.CustomerNotFoundException;
 import com.devsu.customer.application.exception.DuplicateIdentificationException;
 

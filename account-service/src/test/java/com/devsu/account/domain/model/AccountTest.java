@@ -1,7 +1,4 @@
-import com.devsu.account.domain.model.Account;
-import com.devsu.account.domain.model.AccountType;
-import com.devsu.account.domain.model.Transaction;
-import com.devsu.account.domain.model.TransactionType;
+package com.devsu.account.domain.model;
 
 import com.devsu.account.domain.exception.InsufficientFundsException;
 import org.junit.jupiter.api.Test;
@@ -11,7 +8,7 @@ import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class AccountEntityTest {
+class AccountTest {
 
     private static final LocalDateTime FECHA =
             LocalDateTime.of(2026, 12, 17, 10, 0);

@@ -34,13 +34,37 @@ CREATE TABLE movimientos (
         CHECK (valor > 0),
     saldo NUMERIC(15, 2) NOT NULL
         CHECK (saldo >= 0),
+    tipo_registro VARCHAR(20) NOT NULL DEFAULT 'ORIGINAL'
+        CHECK (tipo_registro IN ('ORIGINAL', 'REVERSA', 'CORRECCION')),
+    movimiento_referencia_id BIGINT,
     CONSTRAINT fk_movimiento_cuenta
         FOREIGN KEY (numero_cuenta)
-        REFERENCES cuentas (numero_cuenta)
+        REFERENCES cuentas (numero_cuenta),
+    CONSTRAINT fk_movimiento_referencia
+        FOREIGN KEY (movimiento_referencia_id)
+        REFERENCES movimientos (movimiento_id)
+        ON DELETE RESTRICT,
+    CONSTRAINT chk_movimiento_referencia
+        CHECK (
+            (tipo_registro = 'ORIGINAL'
+                AND movimiento_referencia_id IS NULL)
+            OR
+            (tipo_registro IN ('REVERSA', 'CORRECCION')
+                AND movimiento_referencia_id IS NOT NULL
+                AND movimiento_referencia_id <> movimiento_id)
+        )
 );
 
 CREATE INDEX idx_movimientos_cuenta_fecha
     ON movimientos (numero_cuenta, fecha);
+
+CREATE UNIQUE INDEX uq_movimiento_reversa_referencia
+    ON movimientos (movimiento_referencia_id)
+    WHERE tipo_registro = 'REVERSA';
+
+CREATE UNIQUE INDEX uq_movimiento_correccion_referencia
+    ON movimientos (movimiento_referencia_id)
+    WHERE tipo_registro = 'CORRECCION';
 
 CREATE TABLE processed_events (
     event_id UUID PRIMARY KEY,

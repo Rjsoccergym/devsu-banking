@@ -5,6 +5,8 @@ import com.devsu.account.application.exception.CustomerInactiveException;
 import com.devsu.account.application.exception.CustomerNotFoundException;
 import com.devsu.account.application.exception.DuplicateAccountException;
 import com.devsu.account.application.exception.InvalidDateRangeException;
+import com.devsu.account.application.exception.TransactionNotFoundException;
+import com.devsu.account.application.exception.TransactionAlreadyProcessedException;
 import com.devsu.account.domain.exception.InsufficientFundsException;
 import com.devsu.account.domain.exception.InvalidTransactionException;
 import com.devsu.account.presentation.dto.response.ApiErrorResponse;
@@ -56,6 +58,19 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleTransactionNotFound(
+            TransactionNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
     @ExceptionHandler(DuplicateAccountException.class)
     public ResponseEntity<ApiErrorResponse> handleDuplicateAccount(
             DuplicateAccountException exception,
@@ -72,6 +87,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CustomerInactiveException.class)
     public ResponseEntity<ApiErrorResponse> handleCustomerInactive(
             CustomerInactiveException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(TransactionAlreadyProcessedException.class)
+    public ResponseEntity<ApiErrorResponse> handleMovementAlreadyProcessed(
+            TransactionAlreadyProcessedException exception,
             HttpServletRequest request
     ) {
         return buildResponse(
@@ -247,4 +275,5 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(status).body(response);
     }
+
 }

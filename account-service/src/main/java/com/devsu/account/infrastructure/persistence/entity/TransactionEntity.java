@@ -41,6 +41,13 @@ public class TransactionEntity {
     @Column(name = "saldo", nullable = false, precision = 15, scale = 2)
     private BigDecimal saldo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_registro", nullable = false, length = 20)
+    private TransactionRecordTypeEnum tipoRegistro;
+
+    @Column(name = "movimiento_referencia_id")
+    private Long movimientoReferenciaId;
+
     public TransactionEntity(
             String numeroCuenta,
             LocalDateTime fecha,
@@ -48,11 +55,32 @@ public class TransactionEntity {
             BigDecimal valor,
             BigDecimal saldo
     ) {
+        this(
+                numeroCuenta,
+                fecha,
+                tipoMovimiento,
+                valor,
+                saldo,
+                TransactionRecordTypeEnum.ORIGINAL,
+                null
+        );
+    }
+
+    public TransactionEntity(
+            String numeroCuenta,
+            LocalDateTime fecha,
+            TransactionTypeEnum tipoMovimiento,
+            BigDecimal valor,
+            BigDecimal saldo,
+            TransactionRecordTypeEnum tipoRegistro,
+            Long movimientoReferenciaId
+    ) {
         this.numeroCuenta = numeroCuenta;
         this.fecha = fecha;
         this.tipoMovimiento = tipoMovimiento;
         this.valor = valor;
         this.saldo = saldo;
+        this.tipoRegistro = tipoRegistro;
+        this.movimientoReferenciaId = movimientoReferenciaId;
     }
-
 }

@@ -1,7 +1,7 @@
 {
   "info": {
-    "_postman_id": "00578f70-7246-4cf1-92e1-6a7e7ed68062",
-    "name": "DEVSU Banking (Manual)",
+    "_postman_id": "ee774987-3b49-48b1-a425-02b8f7919757",
+    "name": "DEVSU Banking (Manual) Copy",
     "description": "Colección manual de solicitudes REST para **Customer Service** y **Account Service**, destinada a la verificación funcional de los microservicios mediante la ejecución individual de cada endpoint desde Postman.\n\nPermite probar operaciones CRUD de clientes y cuentas, depósitos, retiros, consulta de movimientos, generación de extractos y reportes, así como la comunicación asíncrona entre microservicios mediante RabbitMQ.\n\n**Requisitos previos:** iniciar PostgreSQL y RabbitMQ, seguido de ambos microservicios. Ejecutar las solicitudes respetando el orden establecido y las dependencias entre operaciones. Después de crear o modificar el estado de un cliente, esperar la propagación del evento mediante RabbitMQ antes de ejecutar las solicitudes que dependan de dicha información.\n\nIncluye escenarios exitosos y negativos para verificar las reglas de negocio y el manejo de errores esperados (400, 404 y 409).\n\n**Consideraciones:** para repetir las pruebas desde un estado inicial, limpiar los registros de las bases de datos sin eliminar su estructura o utilizar identificadores de prueba diferentes.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "15991872"
@@ -514,7 +514,14 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201 - Depósito registrado\", function () { pm.response.to.have.status(201); });",
-              "pm.test(\"Tipo depósito y saldo 1300\", function () { const d=pm.response.json(); pm.expect(d.tipo).to.eql(\"DEPOSITO\"); pm.expect(Number(d.saldo)).to.eql(1300); });"
+              "const d = pm.response.json();",
+              "pm.test(\"Depósito de 300 y saldo 1300\", function () {",
+              "  pm.expect(d.tipo).to.eql(\"DEPOSITO\");",
+              "  pm.expect(Number(d.valor)).to.eql(300);",
+              "  pm.expect(Number(d.saldo)).to.eql(1300);",
+              "  pm.expect(d.movimientoId).to.exist;",
+              "});",
+              "pm.collectionVariables.set(\"movimientoDepositoId\", String(d.movimientoId));"
             ]
           }
         }
@@ -529,7 +536,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 110\n}",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 300\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -565,7 +572,14 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 201 - Retiro registrado\", function () { pm.response.to.have.status(201); });",
-              "pm.test(\"Saldo resultante 1425\", function () { const d=pm.response.json(); pm.expect(d.tipo).to.eql(\"RETIRO\"); pm.expect(Number(d.saldo)).to.eql(1425); });"
+              "const d = pm.response.json();",
+              "pm.test(\"Retiro de 575 y saldo 1425\", function () {",
+              "  pm.expect(d.tipo).to.eql(\"RETIRO\");",
+              "  pm.expect(Number(d.valor)).to.eql(575);",
+              "  pm.expect(Number(d.saldo)).to.eql(1425);",
+              "  pm.expect(d.movimientoId).to.exist;",
+              "});",
+              "pm.collectionVariables.set(\"movimientoRetiroId\", String(d.movimientoId));"
             ]
           }
         }
@@ -1088,6 +1102,428 @@
         }
       },
       "response": []
+    },
+    {
+      "name": "27. Corregir Depósito - 300 a 500",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Depósito corregido\", function () { pm.response.to.have.status(200); });",
+              "const d = pm.response.json();",
+              "pm.test(\"Respuesta contiene original, reversión y corrección\", function () {",
+              "  pm.expect(d).to.have.all.keys(\"original\", \"reversal\", \"correction\");",
+              "});",
+              "pm.test(\"Se conserva el depósito original de 300\", function () {",
+              "  pm.expect(Number(d.original.movimientoId)).to.eql(Number(pm.collectionVariables.get(\"movimientoDepositoId\")));",
+              "  pm.expect(d.original.tipo).to.eql(\"DEPOSITO\");",
+              "  pm.expect(Number(d.original.valor)).to.eql(300);",
+              "  pm.expect(Number(d.original.saldo)).to.eql(1300);",
+              "});",
+              "pm.test(\"La reversión es un retiro de 300\", function () {",
+              "  pm.expect(d.reversal.tipo).to.eql(\"RETIRO\");",
+              "  pm.expect(Number(d.reversal.valor)).to.eql(300);",
+              "  pm.expect(Number(d.reversal.saldo)).to.eql(1000);",
+              "});",
+              "pm.test(\"La corrección es un depósito de 500\", function () {",
+              "  pm.expect(d.correction.tipo).to.eql(\"DEPOSITO\");",
+              "  pm.expect(Number(d.correction.valor)).to.eql(500);",
+              "  pm.expect(Number(d.correction.saldo)).to.eql(1500);",
+              "});",
+              "pm.collectionVariables.set(\"reversaDepositoId\", String(d.reversal.movimientoId));",
+              "pm.collectionVariables.set(\"correccionDepositoId\", String(d.correction.movimientoId));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 500\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos/{{movimientoDepositoId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "{{movimientoDepositoId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "28. Validar Conflicto - Depósito Ya Corregido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409 - Movimiento ya corregido\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 600\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos/{{movimientoDepositoId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "{{movimientoDepositoId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "29. Corregir Retiro - 575 a 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Retiro corregido\", function () { pm.response.to.have.status(200); });",
+              "const d = pm.response.json();",
+              "pm.test(\"Se conserva el retiro original de 575\", function () {",
+              "  pm.expect(Number(d.original.movimientoId)).to.eql(Number(pm.collectionVariables.get(\"movimientoRetiroId\")));",
+              "  pm.expect(d.original.tipo).to.eql(\"RETIRO\");",
+              "  pm.expect(Number(d.original.valor)).to.eql(575);",
+              "});",
+              "pm.test(\"La reversión es un depósito de 575\", function () {",
+              "  pm.expect(d.reversal.tipo).to.eql(\"DEPOSITO\");",
+              "  pm.expect(Number(d.reversal.valor)).to.eql(575);",
+              "  pm.expect(Number(d.reversal.saldo)).to.eql(2000);",
+              "});",
+              "pm.test(\"La corrección es un retiro de 400\", function () {",
+              "  pm.expect(d.correction.tipo).to.eql(\"RETIRO\");",
+              "  pm.expect(Number(d.correction.valor)).to.eql(400);",
+              "  pm.expect(Number(d.correction.saldo)).to.eql(1600);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"RETIRO\",\n  \"valor\": 400\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos/{{movimientoRetiroId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "{{movimientoRetiroId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "30. Validar Movimiento Inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404 - Movimiento inexistente\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos/999999999",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "999999999"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "31. Preparar Depósito para Prueba de Rollback",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Depósito de preparación\", function () { pm.response.to.have.status(201); });",
+              "const d = pm.response.json();",
+              "pm.test(\"Saldo corriente después del depósito: 3000\", function () { pm.expect(Number(d.saldo)).to.eql(3000); });",
+              "pm.collectionVariables.set(\"movimientoDepositoInsuficienteId\", String(d.movimientoId));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 1500\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos?numeroCuenta=585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "585545"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "32. Consumir Fondos del Depósito",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201 - Retiro que consume fondos\", function () { pm.response.to.have.status(201); });",
+              "const d = pm.response.json();",
+              "pm.test(\"Saldo restante: 500\", function () { pm.expect(Number(d.saldo)).to.eql(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"RETIRO\",\n  \"valor\": 2500\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos?numeroCuenta=585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos"
+          ],
+          "query": [
+            {
+              "key": "numeroCuenta",
+              "value": "585545"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "33. Consultar Historial Antes del Rollback",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Historial consultado\", function () { pm.response.to.have.status(200); });",
+              "const a = pm.response.json();",
+              "pm.test(\"Historial disponible antes del rollback\", function () { pm.expect(a).to.be.an(\"array\"); });",
+              "pm.collectionVariables.set(\"cantidadMovimientosAntesRollback\", String(a.length));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/movimientos/585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "585545"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "34. Validar Rollback por Saldo Insuficiente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400 - Reversión sin saldo suficiente\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Mensaje exacto: Saldo no disponible\", function () {",
+              "  pm.expect(pm.response.json().message).to.eql(\"Saldo no disponible\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 1000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8082/movimientos/{{movimientoDepositoInsuficienteId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "{{movimientoDepositoInsuficienteId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "35. Verificar Integridad Después del Rollback",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200 - Historial consultado\", function () { pm.response.to.have.status(200); });",
+              "const a = pm.response.json();",
+              "pm.test(\"No se insertaron movimientos parciales\", function () {",
+              "  pm.expect(a.length).to.eql(Number(pm.collectionVariables.get(\"cantidadMovimientosAntesRollback\")));",
+              "});",
+              "pm.test(\"El movimiento original permanece\", function () {",
+              "  const id = Number(pm.collectionVariables.get(\"movimientoDepositoInsuficienteId\"));",
+              "  pm.expect(a.some(x => Number(x.movimientoId) === id && x.tipo === \"DEPOSITO\" && Number(x.valor) === 1500)).to.eql(true);",
+              "});",
+              "pm.test(\"El saldo de la cuenta permanece en 500\", function () {",
+              "  pm.expect(a.some(x => Number(x.saldo) === 500)).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8082/movimientos/585545",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8082",
+          "path": [
+            "movimientos",
+            "585545"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "movimientoDepositoId",
+      "value": ""
+    },
+    {
+      "key": "movimientoDepositoInsuficienteId",
+      "value": ""
     }
   ]
 }

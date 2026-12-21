@@ -1,3 +1,5 @@
+package com.devsu.account.application.service;
+
 import com.devsu.account.domain.model.Account;
 import com.devsu.account.domain.model.Transaction;
 import com.devsu.account.domain.model.AccountType;
@@ -13,8 +15,6 @@ import com.devsu.account.application.port.out.AccountTransactionPort;
 import com.devsu.account.application.port.out.AccountRepositoryPort;
 import com.devsu.account.application.port.out.CustomerQueryPort;
 import com.devsu.account.application.port.out.TransactionRepositoryPort;
-import com.devsu.account.application.service.AccountApplicationService;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

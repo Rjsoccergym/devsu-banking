@@ -76,7 +76,9 @@ public class Account {
         return aplicarMovimiento(
                 TransactionType.DEPOSITO,
                 valor,
-                fecha
+                fecha,
+                TransactionRecordType.ORIGINAL,
+                null
         );
     }
 
@@ -87,18 +89,58 @@ public class Account {
         return aplicarMovimiento(
                 TransactionType.RETIRO,
                 valor,
-                fecha
+                fecha,
+                TransactionRecordType.ORIGINAL,
+                null
+        );
+    }
+
+    public Transaction registrarReversa(
+            TransactionType tipo,
+            BigDecimal valor,
+            LocalDateTime fecha,
+            Long movimientoReferenciaId
+    ) {
+        return aplicarMovimiento(
+                tipo,
+                valor,
+                fecha,
+                TransactionRecordType.REVERSA,
+                movimientoReferenciaId
+        );
+    }
+
+    public Transaction registrarCorreccion(
+            TransactionType tipo,
+            BigDecimal valor,
+            LocalDateTime fecha,
+            Long movimientoReferenciaId
+    ) {
+        return aplicarMovimiento(
+                tipo,
+                valor,
+                fecha,
+                TransactionRecordType.CORRECCION,
+                movimientoReferenciaId
         );
     }
 
     private Transaction aplicarMovimiento(
             TransactionType transactionType,
             BigDecimal valor,
-            LocalDateTime fecha
+            LocalDateTime fecha,
+            TransactionRecordType tipoRegistro,
+            Long movimientoReferenciaId
     ) {
         if (!estado) {
             throw new InvalidTransactionException(
                     "La cuenta se encuentra inactiva"
+            );
+        }
+
+        if (transactionType == null) {
+            throw new InvalidTransactionException(
+                    "El tipo de movimiento es obligatorio"
             );
         }
 
@@ -131,7 +173,9 @@ public class Account {
                 fecha,
                 transactionType,
                 valor,
-                nuevoSaldo
+                nuevoSaldo,
+                tipoRegistro,
+                movimientoReferenciaId
         );
 
         this.saldoActual = nuevoSaldo;
@@ -157,5 +201,4 @@ public class Account {
     public void desactivar() {
         this.estado = false;
     }
-
 }

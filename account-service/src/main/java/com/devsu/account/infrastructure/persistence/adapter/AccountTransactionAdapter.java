@@ -11,6 +11,7 @@ import com.devsu.account.infrastructure.persistence.repository.TransactionJpaRep
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.function.Function;
 
 @Component
@@ -61,5 +62,47 @@ public class AccountTransactionAdapter implements AccountTransactionPort {
         );
 
         return transactionMapper.toDomain(savedTransaction);
+    }
+
+    @Override
+    @Transactional
+    public List<Transaction> executeMultiple(
+            String numeroCuenta,
+            Function<Account, List<Transaction>> operation
+    ) {
+        var accountEntity = accountJpaRepository
+                .findByNumeroCuentaForUpdate(numeroCuenta)
+                .orElseThrow(() ->
+                        new AccountNotFoundException(numeroCuenta)
+                );
+
+        Account account = accountMapper.toDomain(accountEntity);
+
+        List<Transaction> transactions = operation.apply(account);
+
+        if (transactions == null || transactions.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "La operación debe generar al menos un movimiento"
+            );
+        }
+
+        accountEntity.actualizarSaldo(account.getSaldoActual());
+
+        var transactionEntities = transactions.stream()
+                .map(transaction ->
+                        transactionMapper.toEntity(
+                                transaction,
+                                numeroCuenta
+                        )
+                )
+                .toList();
+
+        var savedTransactions = transactionJpaRepository.saveAll(
+                transactionEntities
+        );
+
+        return savedTransactions.stream()
+                .map(transactionMapper::toDomain)
+                .toList();
     }
 }
